@@ -27,6 +27,16 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Download Android starter models
+        working-directory: .
+        run: |
+          curl -fL --retry 3 -o /tmp/Sparrow-Android.zip https://github.com/Solenvo/sparrow/releases/download/v1.3.0/Sparrow-Android.zip
+          unzip -j /tmp/Sparrow-Android.zip 'app/src/main/assets/Sparrow416.onnx' -d android/app/src/main/assets
+          mkdir -p android/app/src/main/assets/photos
+          unzip -j /tmp/Sparrow-Android.zip 'app/src/main/assets/photos/sparrow.onnx' -d android/app/src/main/assets/photos
+          test -s android/app/src/main/assets/Sparrow416.onnx
+          test -s android/app/src/main/assets/photos/sparrow.onnx
+
       - name: Make Gradle executable
         run: chmod +x gradlew
 
