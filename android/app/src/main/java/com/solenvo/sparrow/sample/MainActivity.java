@@ -1,4 +1,3 @@
-
 package com.solenvo.sparrow.sample;
 
 import android.Manifest;
@@ -11,15 +10,11 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-
 import com.solenvo.sparrow.Detection;
 import com.solenvo.sparrow.Detector;
-
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,262 +22,74 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends ComponentActivity {
-
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-
     private Detector detector;
     private TextView status;
-    private Button cameraButton;
-    private Button photoButton;
+    private Button cameraButton, photoButton;
 
-    private final ActivityResultLauncher<String> photoPicker =
-            registerForActivityResult(
-                    new ActivityResultContracts.GetContent(),
-                    uri -> {
-                        if (uri != null) {
-                            analyzeUri(uri);
-                        }
-                    });
+    private final ActivityResultLauncher<String> photoPicker = registerForActivityResult(
+            new ActivityResultContracts.GetContent(), uri -> { if (uri != null) analyzeUri(uri); });
+    private final ActivityResultLauncher<Void> cameraPreview = registerForActivityResult(
+            new ActivityResultContracts.TakePicturePreview(), bitmap -> {
+                if (bitmap != null) analyzeBitmap(bitmap);
+                else { status.setText("Снимок не получен"); enableButtons(); }
+            });
+    private final ActivityResultLauncher<String> cameraPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) cameraPreview.launch(null);
+                else { status.setText("Доступ к камере запрещён"); enableButtons(); }
+            });
 
-    private final ActivityResultLauncher<Void> cameraPreview =
-            registerForActivityResult(
-                    new ActivityResultContracts.TakePicturePreview(),
-                    bitmap -> {
-                        if (bitmap != null) {
-                            analyzeBitmap(bitmap);
-                        } else {
-                            status.setText("Снимок не получен");
-                            enableButtons();
-                        }
-                    });
-
-    private final ActivityResultLauncher<String> cameraPermission =
-            registerForActivityResult(
-                    new ActivityResultContracts.RequestPermission(),
-                    granted -> {
-                        if (granted) {
-                            cameraPreview.launch(null);
-                        } else {
-                            status.setText("Доступ к камере запрещён");
-                            enableButtons();
-                        }
-                    });
-
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        createInterface();
-    }
+    @Override protected void onCreate(Bundle state) { super.onCreate(state); createInterface(); }
 
     private void createInterface() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(32, 32, 32, 24);
-
-        TextView title = new TextView(this);
-        title.setText("Sparrow");
-        title.setTextSize(26);
-
-        TextView description = new TextView(this);
-        description.setText("Распознавание объектов на устройстве");
-        description.setTextSize(16);
-
-        status = new TextView(this);
-        status.setText("Выберите фотографию или откройте камеру");
-        status.setTextSize(16);
-        status.setPadding(0, 32, 0, 24);
-
-        cameraButton = new Button(this);
-        cameraButton.setText("Use camera");
-        cameraButton.setOnClickListener(v -> openCamera());
-
-        photoButton = new Button(this);
-        photoButton.setText("Choose photo");
-        photoButton.setOnClickListener(v -> photoPicker.launch("image/*"));
-
-        root.addView(title);
-        root.addView(description);
-        root.addView(status);
-        root.addView(cameraButton);
-        root.addView(photoButton);
-
-        setContentView(root);
+        TextView title = new TextView(this); title.setText("Sparrow"); title.setTextSize(26);
+        TextView description = new TextView(this); description.setText("Распознавание объектов на устройстве"); description.setTextSize(16);
+        status = new TextView(this); status.setText("Выберите фотографию или откройте камеру"); status.setTextSize(16); status.setPadding(0, 32, 0, 24);
+        cameraButton = new Button(this); cameraButton.setText("Use camera"); cameraButton.setOnClickListener(v -> openCamera());
+        photoButton = new Button(this); photoButton.setText("Choose photo"); photoButton.setOnClickListener(v -> photoPicker.launch("image/*"));
+        root.addView(title); root.addView(description); root.addView(status); root.addView(cameraButton); root.addView(photoButton); setContentView(root);
     }
 
     private void openCamera() {
         disableButtons();
-
-        if (checkSelfPermission(Manifest.permission.CAMERA)
-                != PackageManager.PERMISSION_GRANTED) {
-            cameraPermission.launch(Manifest.permission.CAMERA);
-        } else {
-            cameraPreview.launch(null);
-        }
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) cameraPermission.launch(Manifest.permission.CAMERA);
+        else cameraPreview.launch(null);
     }
 
     private void analyzeUri(Uri uri) {
-        disableButtons();
-        status.setText("Чтение фотографии…");
-
-        worker.execute(() -> {
-            try {
-                if (detector == null) {
-                    detector = SampleModel.open(this);
-                }
-
-                Bitmap bitmap = Photo.load(this, uri);
-                analyze(bitmap);
-            } catch (Exception error) {
-                showError(error);
-            }
-        });
+        disableButtons(); status.setText("Чтение фотографии…");
+        worker.execute(() -> { try { if (detector == null) detector = SampleModel.open(this); analyze(Photo.load(this, uri)); } catch (Exception e) { showError(e); } });
     }
 
     private void analyzeBitmap(Bitmap bitmap) {
-        disableButtons();
-        status.setText("Анализ снимка…");
-
-        worker.execute(() -> {
-            try {
-                if (detector == null) {
-                    detector = SampleModel.open(this);
-                }
-
-                analyze(bitmap);
-            } catch (Exception error) {
-                showError(error);
-            }
-        });
+        disableButtons(); status.setText("Анализ снимка…");
+        worker.execute(() -> { try { if (detector == null) detector = SampleModel.open(this); analyze(bitmap); } catch (Exception e) { showError(e); } });
     }
 
     private void analyze(Bitmap bitmap) {
         long started = SystemClock.elapsedRealtime();
         List<Detection> detections = detector.detect(bitmap);
         long elapsed = SystemClock.elapsedRealtime() - started;
-
         Map<String, Integer> counts = new LinkedHashMap<>();
-
-        for (Detection detection : detections) {
-            String label = detection.label;
-            if (label == null || label.trim().isEmpty()) {
-                label = "объект";
-            }
+        for (Detection d : detections) {
+            String label = d.label;
+            if (label == null || label.trim().isEmpty()) label = "объект";
             counts.put(label, counts.getOrDefault(label, 0) + 1);
         }
-
-        StringBuilder result = new StringBuilder();
-        result.append("Найдено объектов: ")
-                .append(detections.size())
-                .append("\n");
-
-        if (counts.isEmpty()) {
-            result.append("Объекты не обнаружены");
-        } else {
-            for (Map.Entry<String, Integer> entry : counts.entrySet()) {
-                result.append(entry.getKey())
-                        .append(": ")
-                        .append(entry.getValue())
-                        .append("\n");
-            }
-        }
-
-        result.append("Время: ")
-                .append(elapsed)
-                .append(" мс");
-
+        StringBuilder result = new StringBuilder("Найдено объектов: ").append(detections.size()).append("\n");
+        if (counts.isEmpty()) result.append("Объекты не обнаружены");
+        else for (Map.Entry<String, Integer> e : counts.entrySet()) result.append(e.getKey()).append(": ").append(e.getValue()).append("\n");
+        result.append("Время: ").append(elapsed).append(" мс");
         String message = result.toString();
-
-        runOnUiThread(() -> {
-            status.setText(message);
-            enableButtons();
-        });
+        runOnUiThread(() -> { status.setText(message); enableButtons(); });
     }
 
-    private void showError(Exception error) {
-        runOnUiThread(() -> {
-            status.setText("Ошибка обработки: "
-                    + error.getClass().getSimpleName());
-            Toast.makeText(
-                    this,
-                    "Не удалось обработать изображение",
-                    Toast.LENGTH_LONG
-            ).show();
-            enableButtons();
-        });
-    }
-
-    private void disableButtons() {
-        runOnUiThread(() -> {
-            cameraButton.setEnabled(false);
-            photoButton.setEnabled(false);
-        });
-    }
-
-    private void enableButtons() {
-        cameraButton.setEnabled(true);
-        photoButton.setEnabled(true);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (detector != null) {
-            worker.execute(() -> detector.close());
-        }
-
-        worker.shutdown();
-        super.onDestroy();
-    }
-}      result.append(entry.getKey())
-                        .append(": ")
-                        .append(entry.getValue())
-                        .append("\n");
-            }
-        }
-
-        result.append("Время: ")
-                .append(elapsed)
-                .append(" мс");
-
-        String message = result.toString();
-
-        runOnUiThread(() -> {
-            status.setText(message);
-            enableButtons();
-        });
-    }
-
-    private void showError(Exception error) {
-        runOnUiThread(() -> {
-            status.setText("Ошибка обработки: "
-                    + error.getClass().getSimpleName());
-            Toast.makeText(
-                    this,
-                    "Не удалось обработать изображение",
-                    Toast.LENGTH_LONG
-            ).show();
-            enableButtons();
-        });
-    }
-
-    private void disableButtons() {
-        runOnUiThread(() -> {
-            cameraButton.setEnabled(false);
-            photoButton.setEnabled(false);
-        });
-    }
-
-    private void enableButtons() {
-        cameraButton.setEnabled(true);
-        photoButton.setEnabled(true);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (detector != null) {
-            worker.execute(() -> detector.close());
-        }
-
-        worker.shutdown();
-        super.onDestroy();
-    }
+    private void showError(Exception e) { runOnUiThread(() -> { status.setText("Ошибка обработки: " + e.getClass().getSimpleName()); Toast.makeText(this, "Не удалось обработать изображение", Toast.LENGTH_LONG).show(); enableButtons(); }); }
+    private void disableButtons() { runOnUiThread(() -> { cameraButton.setEnabled(false); photoButton.setEnabled(false); }); }
+    private void enableButtons() { cameraButton.setEnabled(true); photoButton.setEnabled(true); }
+    @Override protected void onDestroy() { if (detector != null) worker.execute(() -> detector.close()); worker.shutdown(); super.onDestroy(); }
 }
