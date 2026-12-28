@@ -1,4 +1,4 @@
-java
+
 package com.solenvo.sparrow.sample;
 
 import android.Manifest;
