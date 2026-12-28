@@ -18,6 +18,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.channels.FileChannel;
+import java.util.Locale;
+import java.util.Collections;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -143,12 +145,105 @@ public final class SparrowDetector implements Detector {
                 if (!(names.get(i) instanceof String label) || label.trim().isEmpty()) {
                     throw new IllegalArgumentException("Invalid Sparrow class name at index " + i);
                 }
-                labels[i] = label;
+                labels[i] = translate(label);
             }
             return labels;
         } catch (JSONException e) {
             throw new IllegalArgumentException("Invalid Sparrow class names", e);
         }
+    }
+
+    private static final Map<String, String> RU_LABELS = russianLabels();
+
+    private static Map<String, String> russianLabels() {
+        Map<String, String> names = new HashMap<>();
+        names.put("person", "человек");
+        names.put("bicycle", "велосипед");
+        names.put("car", "автомобиль");
+        names.put("motorcycle", "мотоцикл");
+        names.put("airplane", "самолёт");
+        names.put("bus", "автобус");
+        names.put("train", "поезд");
+        names.put("truck", "грузовик");
+        names.put("boat", "лодка");
+        names.put("traffic light", "светофор");
+        names.put("fire hydrant", "гидрант");
+        names.put("stop sign", "знак стоп");
+        names.put("parking meter", "паркомат");
+        names.put("bench", "скамейка");
+        names.put("bird", "птица");
+        names.put("cat", "кошка");
+        names.put("dog", "собака");
+        names.put("horse", "лошадь");
+        names.put("sheep", "овца");
+        names.put("cow", "корова");
+        names.put("elephant", "слон");
+        names.put("bear", "медведь");
+        names.put("zebra", "зебра");
+        names.put("giraffe", "жираф");
+        names.put("backpack", "рюкзак");
+        names.put("umbrella", "зонт");
+        names.put("handbag", "сумка");
+        names.put("tie", "галстук");
+        names.put("suitcase", "чемодан");
+        names.put("frisbee", "фрисби");
+        names.put("skis", "лыжи");
+        names.put("snowboard", "сноуборд");
+        names.put("sports ball", "мяч");
+        names.put("kite", "воздушный змей");
+        names.put("baseball bat", "бейсбольная бита");
+        names.put("baseball glove", "бейсбольная перчатка");
+        names.put("skateboard", "скейтборд");
+        names.put("surfboard", "доска для сёрфинга");
+        names.put("tennis racket", "теннисная ракетка");
+        names.put("bottle", "бутылка");
+        names.put("wine glass", "бокал");
+        names.put("cup", "чашка");
+        names.put("fork", "вилка");
+        names.put("knife", "нож");
+        names.put("spoon", "ложка");
+        names.put("bowl", "миска");
+        names.put("banana", "банан");
+        names.put("apple", "яблоко");
+        names.put("sandwich", "бутерброд");
+        names.put("orange", "апельсин");
+        names.put("broccoli", "брокколи");
+        names.put("carrot", "морковь");
+        names.put("hot dog", "хот-дог");
+        names.put("pizza", "пицца");
+        names.put("donut", "пончик");
+        names.put("cake", "торт");
+        names.put("chair", "стул");
+        names.put("couch", "диван");
+        names.put("potted plant", "растение в горшке");
+        names.put("bed", "кровать");
+        names.put("dining table", "стол");
+        names.put("toilet", "унитаз");
+        names.put("tv", "телевизор");
+        names.put("laptop", "ноутбук");
+        names.put("mouse", "мышь");
+        names.put("remote", "пульт");
+        names.put("keyboard", "клавиатура");
+        names.put("cell phone", "телефон");
+        names.put("microwave", "микроволновка");
+        names.put("oven", "духовка");
+        names.put("toaster", "тостер");
+        names.put("sink", "раковина");
+        names.put("refrigerator", "холодильник");
+        names.put("book", "книга");
+        names.put("clock", "часы");
+        names.put("vase", "ваза");
+        names.put("scissors", "ножницы");
+        names.put("teddy bear", "мишка");
+        names.put("hair drier", "фен");
+        names.put("toothbrush", "зубная щётка");
+        return Collections.unmodifiableMap(names);
+    }
+
+    /** Russian captions for the built-in COCO classes; unknown labels pass through. */
+    private static String translate(String label) {
+        String translated = RU_LABELS.get(label.trim().toLowerCase(Locale.ROOT));
+        return translated == null ? label : translated;
     }
 
     private static boolean validSize(long value) {
