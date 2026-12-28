@@ -34,8 +34,10 @@ jobs:
           unzip -j /tmp/Sparrow-Android.zip 'app/src/main/assets/Sparrow416.onnx' -d android/app/src/main/assets
           mkdir -p android/app/src/main/assets/photos
           unzip -j /tmp/Sparrow-Android.zip 'app/src/main/assets/photos/sparrow.onnx' -d android/app/src/main/assets/photos
+          unzip -j -o /tmp/Sparrow-Android.zip 'app/src/main/assets/skate.jpg' -d android/app/src/main/assets
           test -s android/app/src/main/assets/Sparrow416.onnx
           test -s android/app/src/main/assets/photos/sparrow.onnx
+          test -s android/app/src/main/assets/skate.jpg
 
       - name: Make Gradle executable
         run: chmod +x gradlew
